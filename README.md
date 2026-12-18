@@ -8,13 +8,25 @@ An MCP server that renders interactive widgets right in the chat (MCP Apps): cha
 
 ### Install
 
+Via npm (any OS/arch, requires Node.js 16+; the postinstall downloads the platform binary and verifies its sha256):
+
+```sh
+npm install -g ocwidgets
+```
+
+Or run without installing:
+
+```sh
+npx -y ocwidgets
+```
+
+Standalone script (no Node.js needed) — downloads the binary for your OS/arch, verifies its sha256 and installs it into `~/.local/bin`:
+
 ```sh
 curl -fsSL https://gitrepo.ru/api/v1/repos/neonxp/ocwidgets/raw/HEAD/install.sh | sh
 ```
 
-The script downloads the binary for your OS/arch, verifies its sha256 and installs it into `~/.local/bin`.
-
-Via Go (requires Go 1.27+):
+Via Go (requires Go 1.26+):
 
 ```sh
 go install gitrepo.ru/neonxp/ocwidgets/cmd/ocwidgets@latest
@@ -29,12 +41,14 @@ go install gitrepo.ru/neonxp/ocwidgets/cmd/ocwidgets@latest
   "mcp": {
     "widgets": {
       "type": "local",
-      "command": ["ocwidgets"],
+      "command": ["npx", "-y", "ocwidgets"],
       "enabled": true
     }
   }
 }
 ```
+
+If you installed the binary (script or `go install`), use `"command": ["ocwidgets"]` instead.
 
 After a session restart the following tools appear: `widget_chart`, `widget_dashboard`, `widget_status`, `widget_bars`, `widget_timeline`, `widget_map`, `widget_heatmap`, `widget_gauge`, `widget_funnel`, `widget_stepper`, `widget_canvas`, `show_widget`, `fetch_json`, `list_templates`, `render_template`.
 
@@ -85,13 +99,25 @@ MCP-сервер, который рисует интерактивные вид�
 
 ### Установка
 
+Через npm (любая ОС/архитектура, нужен Node.js 16+; postinstall скачает бинарь под платформу и проверит sha256):
+
+```sh
+npm install -g ocwidgets
+```
+
+Или без установки:
+
+```sh
+npx -y ocwidgets
+```
+
+Отдельный скрипт (без Node.js) — скачает бинарь под твою ОС/архитектуру, проверит sha256 и положит его в `~/.local/bin`:
+
 ```sh
 curl -fsSL https://gitrepo.ru/api/v1/repos/neonxp/ocwidgets/raw/HEAD/install.sh | sh
 ```
 
-Скрипт скачает бинарь под твою ОС/архитектуру, проверит sha256 и положит его в `~/.local/bin`.
-
-Через Go (нужен Go 1.27+):
+Через Go (нужен Go 1.26+):
 
 ```sh
 go install gitrepo.ru/neonxp/ocwidgets/cmd/ocwidgets@latest
@@ -106,12 +132,14 @@ go install gitrepo.ru/neonxp/ocwidgets/cmd/ocwidgets@latest
   "mcp": {
     "widgets": {
       "type": "local",
-      "command": ["ocwidgets"],
+      "command": ["npx", "-y", "ocwidgets"],
       "enabled": true
     }
   }
 }
 ```
+
+Если ставил бинарь (скрипт или `go install`) — укажи `"command": ["ocwidgets"]`.
 
 После перезапуска сессии появятся инструменты: `widget_chart`, `widget_dashboard`, `widget_status`, `widget_bars`, `widget_timeline`, `widget_map`, `widget_heatmap`, `widget_gauge`, `widget_funnel`, `widget_stepper`, `widget_canvas`, `show_widget`, `fetch_json`, `list_templates`, `render_template`.
 

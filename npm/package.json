@@ -1,6 +1,6 @@
 {
   "name": "ocwidgets",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Interactive chat widgets MCP server for OpenCode (MCP Apps)",
   "license": "GPL-3.0-only",
   "bin": {
@@ -12,7 +12,8 @@
   "files": [
     "bin/ocwidgets.js",
     "install.js",
-    "LICENSE"
+    "LICENSE",
+    "README.md"
   ],
   "os": [
     "linux",
