@@ -1,0 +1,41 @@
+{
+  "name": "ocwidgets",
+  "version": "0.1.1",
+  "description": "Interactive chat widgets MCP server for OpenCode (MCP Apps)",
+  "license": "GPL-3.0-only",
+  "bin": {
+    "ocwidgets": "bin/ocwidgets.js"
+  },
+  "scripts": {
+    "postinstall": "node install.js"
+  },
+  "files": [
+    "bin/ocwidgets.js",
+    "install.js",
+    "LICENSE"
+  ],
+  "os": [
+    "linux",
+    "darwin",
+    "win32"
+  ],
+  "cpu": [
+    "x64",
+    "arm64"
+  ],
+  "engines": {
+    "node": ">=16"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/neonxp/ocwidgets.git"
+  },
+  "keywords": [
+    "mcp",
+    "modelcontextprotocol",
+    "opencode",
+    "widgets",
+    "chart",
+    "dashboard"
+  ]
+}

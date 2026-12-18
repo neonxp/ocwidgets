@@ -1,6 +1,6 @@
 module gitrepo.ru/neonxp/ocwidgets
 
-go 1.27.3
+go 1.26.0
 
 require (
 	github.com/a-h/templ v0.3.1118

@@ -13,7 +13,7 @@ import (
 )
 
 // version is set at build time via -ldflags "-X main.version=...".
-var version = "v0.1.0"
+var version = "v0.1.1"
 
 func main() {
 	saas := flag.Bool("saas", false, "shared-host mode: local files and private networks are forbidden")

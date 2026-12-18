@@ -2,3 +2,7 @@
 /ocartifacts
 *.exe
 dist/
+npm/node_modules/
+npm/bin/ocwidgets
+npm/bin/ocwidgets.exe
+npm/ocwidgets-*.tgz
