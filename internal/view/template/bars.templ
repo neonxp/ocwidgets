@@ -1,0 +1,42 @@
+package template
+
+import (
+	"fmt"
+
+	"gitrepo.ru/neonxp/ocwidgets/internal/model"
+)
+
+// BarsView is horizontal fill bars.
+templ BarsView(title string, bars []model.Bar) {
+	if title != "" {
+		<h2>{ title }</h2>
+	}
+	for _, b := range bars {
+		<div style="margin-bottom:10px">
+			<div style="display:flex;justify-content:space-between">
+				<span>{ b.Label }</span>
+				if b.Value != "" {
+					<small class="oc-muted">{ b.Value }</small>
+				}
+			</div>
+			<div style="height:10px;border-radius:5px;background:var(--oc-layer3);overflow:hidden">
+				<div style={ barFill(b) }></div>
+			</div>
+		</div>
+	}
+}
+
+func barFill(b model.Bar) templ.SafeCSS {
+	pct := b.Pct
+	if pct < 0 {
+		pct = 0
+	}
+	if pct > 100 {
+		pct = 100
+	}
+	color := b.Color
+	if color == "" {
+		color = "var(--oc-accent)"
+	}
+	return templ.SafeCSS(fmt.Sprintf("height:100%%;width:%g%%;background:%s", pct, color))
+}

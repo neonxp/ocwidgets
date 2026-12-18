@@ -1,0 +1,77 @@
+package template
+
+import (
+	"fmt"
+	"unicode/utf8"
+
+	"gitrepo.ru/neonxp/ocwidgets/internal/model"
+)
+
+// HeatmapView is a cell matrix with color intensity by value.
+templ HeatmapView(title string, cols []string, rows []model.HeatRow) {
+	if title != "" {
+		<h2>{ title }</h2>
+	}
+	<div class="oc-heat" style={ heatWidth(rows) }>
+		if len(cols) > 0 {
+			<div class="oc-heat-row oc-heat-head">
+				<span class="oc-heat-label"></span>
+				for _, c := range cols {
+					<span class="oc-heat-col">{ c }</span>
+				}
+			</div>
+		}
+		for _, r := range rows {
+			<div class="oc-heat-row">
+				<span class="oc-heat-label">{ r.Label }</span>
+				for i, v := range r.Values {
+					<span class="oc-heat-cell" style={ heatCell(v, heatMax(rows)) } title={ fmt.Sprintf("%s: %g", colName(cols, i), v) }></span>
+				}
+			</div>
+		}
+	</div>
+}
+
+func heatMax(rows []model.HeatRow) float64 {
+	var m float64
+	for _, r := range rows {
+		for _, v := range r.Values {
+			if v > m {
+				m = v
+			}
+		}
+	}
+	return m
+}
+
+func heatCell(v, m float64) templ.SafeCSS {
+	pct := 0.0
+	if m > 0 {
+		pct = v / m * 85
+	}
+	if pct < 4 {
+		pct = 4
+	}
+	return templ.SafeCSS(fmt.Sprintf("background:color-mix(in srgb,var(--oc-accent) %g%%,var(--oc-layer1))", pct))
+}
+
+func heatWidth(rows []model.HeatRow) templ.SafeCSS {
+	longest := 0
+	for _, r := range rows {
+		if n := utf8.RuneCountInString(r.Label); n > longest {
+			longest = n
+		}
+	}
+	w := float64(longest)*6.6 + 8
+	if w > 120 {
+		w = 120
+	}
+	return templ.SafeCSS(fmt.Sprintf("--oc-heat-lw:%gpx", w))
+}
+
+func colName(cols []string, i int) string {
+	if i < len(cols) {
+		return cols[i]
+	}
+	return fmt.Sprintf("%d", i+1)
+}

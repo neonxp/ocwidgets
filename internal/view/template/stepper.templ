@@ -1,0 +1,37 @@
+package template
+
+import (
+	"strconv"
+
+	"gitrepo.ru/neonxp/ocwidgets/internal/model"
+)
+
+// StepperView is horizontal pipeline steps with states.
+templ StepperView(title string, steps []model.Step) {
+	if title != "" {
+		<h2>{ title }</h2>
+	}
+	<ol class="oc-steps">
+		for i, s := range steps {
+			<li class="oc-step">
+				<span class={ "oc-step-dot", templ.KV("oc-step-done", s.State == "done"), templ.KV("oc-step-active", s.State == "active"), templ.KV("oc-step-failed", s.State == "failed") }>{ stepMark(s, i) }</span>
+				<span class="oc-step-text">
+					<b>{ s.Label }</b>
+					if s.Note != "" {
+						<small class="oc-muted">{ s.Note }</small>
+					}
+				</span>
+			</li>
+		}
+	</ol>
+}
+
+func stepMark(s model.Step, i int) string {
+	switch s.State {
+	case "done":
+		return "✓"
+	case "failed":
+		return "✕"
+	}
+	return strconv.Itoa(i + 1)
+}

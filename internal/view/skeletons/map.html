@@ -1,0 +1,82 @@
+<div x-data="ocmap">
+  <h2 x-text="title" x-show="title"></h2>
+  <div class="oc-map-box" :class="dark?'oc-map-dark':''">
+    <div class="oc-map-fill" x-ref="map"></div>
+    <p class="oc-err" x-show="err" x-text="err"></p>
+    <div class="oc-tools">
+      <button type="button" @click="zin()">＋</button>
+      <button type="button" @click="zout()">－</button>
+      <button type="button" @click="refit()">⤢</button>
+    </div>
+  </div>
+</div>
+<script>
+document.addEventListener('alpine:init',()=>{
+  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const walk=(c,b)=>{if(typeof c[0]==='number')b.extend([c[0],c[1]]);else c.forEach(x=>walk(x,b))};
+  const each=(gj,fn)=>{
+    const fs=gj.type==='FeatureCollection'?gj.features:(gj.type==='Feature'?[gj]:(gj.coordinates?[{geometry:gj,properties:{}}]:[]));
+    (fs||[]).forEach(f=>f&&f.geometry&&fn(f.geometry,f.properties||{}));
+  };
+  Alpine.data('ocmap',()=>({
+    title:'',
+    dark:false,
+    err:'',
+    map:null,
+    fit:null,
+    zin(){if(this.map)this.map.zoomIn()},
+    zout(){if(this.map)this.map.zoomOut()},
+    refit(){if(this.map&&this.fit)this.map.fitBounds([[this.fit[0],this.fit[1]],[this.fit[2],this.fit[3]]],{padding:48,maxZoom:15})},
+    init(){
+      try{this.run()}catch(e){this.err=((e&&e.message)||e)}
+    },
+    run(){
+      const d=window.__WIDGET_DATA__||{};
+      this.title=d.title||'';
+      this.dark=document.documentElement.getAttribute('data-theme')==='dark';
+      if(typeof maplibregl==='undefined'){this.err=(window.__OC_LANG__==='ru')?'картографическая библиотека не загрузилась':'map library failed to load';return}
+      const markers=d.markers||[];
+      const gj=d.geojson&&d.geojson.type?d.geojson:null;
+      const style='https://tiles.openfreemap.org/styles/'+(this.dark?'dark':'bright');
+      const center=d.center&&d.center.length===2?d.center:(markers.length?[markers[0].lng,markers[0].lat]:[0,20]);
+      const zoom=d.zoom??((markers.length||gj)?12:1);
+      const self=this;
+      this.map=new maplibregl.Map({container:this.$refs.map,style,center,zoom,cooperativeGestures:true,attributionControl:{compact:true}});
+      this.map.on('error',(e)=>{
+        const msg=(e&&e.error&&e.error.message)||String(e&&e.error||e);
+        if(msg&&/Failed to fetch|403|401/.test(msg)&&!self.err)self.err='map: '+msg;
+      });
+      this.map.addControl(new maplibregl.ScaleControl({maxWidth:110,unit:'metric'}),'bottom-left');
+      const b=new maplibregl.LngLatBounds();
+      const addGj=()=>{
+        if(!gj||this.map.getSource('ocg'))return;
+        this.map.addSource('ocg',{type:'geojson',data:gj});
+        this.map.addLayer({id:'ocg-fill',type:'fill',source:'ocg',filter:['==',['geometry-type'],'Polygon'],
+          paint:{'fill-color':['coalesce',['get','color'],'#3388ff'],'fill-opacity':.22,'fill-outline-color':['coalesce',['get','color'],'#1b6ae0']}});
+        this.map.addLayer({id:'ocg-line',type:'line',source:'ocg',filter:['match',['geometry-type'],['LineString','MultiLineString','Polygon'],true,false],
+          paint:{'line-color':['coalesce',['get','color'],'#1b6ae0'],'line-width':3}});
+      };
+      this.map.on('load',addGj);
+      if(this.map.isStyleLoaded())addGj();
+      const pin=(lng,lat,color,label)=>{
+        const el=document.createElement('div');
+        el.className='oc-map-pin';
+        if(color)el.style.background=color;
+        const mk=new maplibregl.Marker({element:el}).setLngLat([lng,lat]).addTo(this.map);
+        if(label)mk.setPopup(new maplibregl.Popup({offset:16}).setHTML('<span class="oc-map-pop">'+esc(label)+'</span>'));
+      };
+      markers.forEach(m=>{b.extend([m.lng,m.lat]);pin(m.lng,m.lat,m.color,m.label)});
+      if(gj)each(gj,(g,p)=>{
+        if(g.type==='Point'){b.extend(g.coordinates);pin(g.coordinates[0],g.coordinates[1],p.color,p.label||p.name)}
+        else walk(g.coordinates,b);
+      });
+      if(b.getNorthEast()){
+        const ne=b.getNorthEast(),sw=b.getSouthWest();
+        this.fit=[sw.lng,sw.lat,ne.lng,ne.lat];
+        this.map.fitBounds(b,{padding:48,maxZoom:15});
+        if(ne.lat===sw.lat&&ne.lng===sw.lng)this.map.setZoom(d.zoom??12);
+      }
+    }
+  }))
+});
+</script>

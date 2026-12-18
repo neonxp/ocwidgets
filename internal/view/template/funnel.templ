@@ -1,0 +1,66 @@
+package template
+
+import (
+	"fmt"
+
+	"gitrepo.ru/neonxp/ocwidgets/internal/model"
+)
+
+// FunnelView is a stage funnel with conversion to the first stage.
+templ FunnelView(title string, stages []model.FunnelStage) {
+	if title != "" {
+		<h2>{ title }</h2>
+	}
+	<div style="display:grid;gap:6px">
+		for i, s := range stages {
+			<div class="oc-funnel-row">
+				<span class="oc-funnel-label">{ s.Label }</span>
+				<div class="oc-funnel-track">
+					<div class="oc-funnel-bar" style={ funnelBar(s, stages, i) }></div>
+				</div>
+				<span class="oc-funnel-val">
+					<b>{ funnelFmt(s.Value) }</b>
+					if i > 0 {
+						<small class="oc-muted"> { funnelConv(s, stages[i-1]) }</small>
+					}
+				</span>
+			</div>
+		}
+	</div>
+}
+
+func funnelBar(s model.FunnelStage, stages []model.FunnelStage, i int) templ.SafeCSS {
+	first := 0.0
+	if len(stages) > 0 {
+		first = stages[0].Value
+	}
+	pct := 0.0
+	if first > 0 {
+		pct = s.Value / first * 100
+	}
+	if pct > 100 {
+		pct = 100
+	}
+	if pct < 2 {
+		pct = 2
+	}
+	hue := 210 - float64(i)*14
+	if hue < 130 {
+		hue = 130
+	}
+	return templ.SafeCSS(fmt.Sprintf("width:%g%%;background:hsl(%g 65%% 52%%)", pct, hue))
+}
+
+func funnelConv(s, prev model.FunnelStage) string {
+	if prev.Value <= 0 {
+		return "—"
+	}
+	return fmt.Sprintf("%.0f%%", s.Value/prev.Value*100)
+}
+
+func funnelFmt(v float64) string {
+	if v == float64(int64(v)) {
+		return fmt.Sprintf("%d", int64(v))
+	}
+	return fmt.Sprintf("%.1f", v)
+}

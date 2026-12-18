@@ -1,0 +1,23 @@
+package template
+
+import "gitrepo.ru/neonxp/ocwidgets/internal/model"
+
+// StatusView is a status list with notes.
+templ StatusView(title string, items []model.StatusItem) {
+	if title != "" {
+		<h2>{ title }</h2>
+	}
+	<ul style="list-style:none;padding:0;margin:0;display:grid;gap:6px">
+		for _, it := range items {
+			<li style="display:flex;gap:8px;align-items:baseline;justify-content:space-between">
+				<span>
+					<b class={ templ.KV("oc-good", it.State == "ok" || it.State == "pass"), templ.KV("oc-bad", it.State == "fail" || it.State == "error") }>{ it.State }</b>
+					<span style="margin-left:8px">{ it.Label }</span>
+				</span>
+				if it.Note != "" {
+					<small class="oc-muted">{ it.Note }</small>
+				}
+			</li>
+		}
+	</ul>
+}

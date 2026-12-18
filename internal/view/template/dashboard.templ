@@ -1,0 +1,147 @@
+package template
+
+import (
+	"encoding/json"
+	"fmt"
+
+	"gitrepo.ru/neonxp/ocwidgets/internal/model"
+)
+
+// DashboardView is a metric card grid; with cells it prints a live skeleton with placeholders filled by Alpine.
+templ DashboardView(d model.DashboardData) {
+	<article class="oc-dashboard">
+		<header>
+			<h2>{ d.Title }</h2>
+			if d.Subtitle != "" {
+				<p class="oc-muted">{ d.Subtitle }</p>
+			}
+		</header>
+		if len(d.Cells) > 0 {
+			<section class="oc-grid" x-data="ocdash" data-ocdash={ ocdashCfg(d.Sources, d.Refresh) }>
+				for _, c := range d.Cells {
+					@liveCell(c)
+				}
+			</section>
+			<footer class="oc-live-updated" data-livestat data-oc-i18n="waiting">waiting for data…</footer>
+		} else {
+			<section class="oc-grid">
+				for _, c := range d.Cards {
+					<article class="card">
+						<header>{ c.Label }</header>
+						<p style="margin:0;font-size:1.6rem" class={ templ.KV("oc-good", c.Tone == "good"), templ.KV("oc-bad", c.Tone == "bad") }>{ c.Value }</p>
+						if c.Note != "" {
+							<footer class="oc-muted">{ c.Note }</footer>
+						}
+					</article>
+				}
+			</section>
+		}
+		if d.Body != "" {
+			<section>
+				@templ.Raw(d.Body)
+			</section>
+		}
+	</article>
+}
+
+templ liveCell(c model.DashCell) {
+	if c.Bind == nil {
+		if c.Type == "gauge" || c.Type == "bar" {
+			<article class="card">
+				<header>{ c.Label }</header>
+				<p style="margin:0;font-size:1.6rem">{ fmtVal(c.Value) }{ c.Unit }</p>
+			</article>
+		} else {
+			<article class="card">
+				<header>{ c.Label }</header>
+				<p style="margin:0;font-size:1.6rem" class={ templ.KV("oc-good", c.Tone == "good"), templ.KV("oc-bad", c.Tone == "bad") }>{ fmtVal(c.Value) }{ c.Unit }</p>
+				if c.Note != "" {
+					<footer class="oc-muted">{ c.Note }</footer>
+				}
+			</article>
+		}
+	} else {
+		<article class="card" style={ cardSpan(c) }>
+			<header>{ c.Label }</header>
+			switch c.Type {
+				case "gauge":
+					<div class="oc-gauge-wrap">
+						<div class="oc-gauge-ring" style={ gaugeColor(c) } data-bind={ bindJSON(c) }>
+							<span class="oc-gauge-val">…</span>
+						</div>
+					</div>
+				case "bar":
+					<div class="oc-live-bar">
+						<i style={ barColor(c) }></i>
+						<b data-bind={ bindJSON(c) }>…</b>
+					</div>
+				case "sparkline":
+					<div class="oc-spark-box" data-bind={ bindJSON(c) }>
+						<canvas></canvas>
+					</div>
+				case "table":
+					<div class="oc-live-table" data-bind={ bindJSON(c) }></div>
+				default:
+					<p style="margin:0;font-size:1.6rem" class={ templ.KV("oc-good", c.Tone == "good"), templ.KV("oc-bad", c.Tone == "bad") } data-bind={ bindJSON(c) }>…</p>
+			}
+			if c.Note != "" {
+				<footer class="oc-muted">{ c.Note }</footer>
+			}
+		</article>
+	}
+}
+
+func fmtVal(v any) string {
+	b, _ := json.Marshal(v)
+	s := string(b)
+	if s == "null" {
+		return "—"
+	}
+	return s
+}
+
+func cardSpan(c model.DashCell) templ.SafeCSS {
+	if c.Span > 1 {
+		return templ.SafeCSS(fmt.Sprintf("grid-column:span %d", c.Span))
+	}
+	if c.Type == "table" {
+		return templ.SafeCSS("grid-column:1/-1")
+	}
+	return templ.SafeCSS("")
+}
+
+func bindJSON(c model.DashCell) string {
+	b, _ := json.Marshal(map[string]string{
+		"src": c.Bind.Source, "path": c.Bind.Path, "type": c.Type,
+		"unit": c.Unit, "fmt": c.Format, "max": fmtMax(c.Max), "cols": c.Cols, "labels": c.Bind.Labels, "color": c.Color,
+	})
+	return string(b)
+}
+
+func fmtMax(f *float64) string {
+	if f == nil {
+		return ""
+	}
+	return fmt.Sprintf("%g", *f)
+}
+
+func gaugeColor(c model.DashCell) templ.SafeCSS {
+	color := c.Color
+	if color == "" {
+		color = "var(--oc-accent)"
+	}
+	return templ.SafeCSS("--oc-gauge:0%;--oc-gauge-color:" + color)
+}
+
+func barColor(c model.DashCell) templ.SafeCSS {
+	color := c.Color
+	if color == "" {
+		color = "var(--oc-accent)"
+	}
+	return templ.SafeCSS("width:0%;background:" + color)
+}
+
+func ocdashCfg(sources map[string]string, refresh int) string {
+	b, _ := json.Marshal(map[string]any{"sources": sources, "refresh": refresh})
+	return string(b)
+}

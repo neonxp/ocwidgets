@@ -1,0 +1,50 @@
+package template
+
+import (
+	"fmt"
+	"math"
+
+	"gitrepo.ru/neonxp/ocwidgets/internal/model"
+)
+
+// GaugeView is a grid of circular 0..100 indicators.
+templ GaugeView(title string, gauges []model.Gauge) {
+	if title != "" {
+		<h2>{ title }</h2>
+	}
+	<div class="oc-gauges">
+		for _, g := range gauges {
+			<div class="oc-gauge">
+				<div class="oc-gauge-ring" style={ gaugeRing(g) }>
+					<span class="oc-gauge-val">{ gaugeFmt(g.Value) }</span>
+				</div>
+				<span class="oc-gauge-label">{ g.Label }</span>
+				if g.Note != "" {
+					<small class="oc-muted">{ g.Note }</small>
+				}
+			</div>
+		}
+	</div>
+}
+
+func gaugeRing(g model.Gauge) templ.SafeCSS {
+	pct := g.Value
+	if pct < 0 {
+		pct = 0
+	}
+	if pct > 100 {
+		pct = 100
+	}
+	color := g.Color
+	if color == "" {
+		color = "var(--oc-accent)"
+	}
+	return templ.SafeCSS(fmt.Sprintf("--oc-gauge:%g%%;--oc-gauge-color:%s", pct, color))
+}
+
+func gaugeFmt(v float64) string {
+	if v == math.Trunc(v) {
+		return fmt.Sprintf("%.0f", v)
+	}
+	return fmt.Sprintf("%.1f", v)
+}

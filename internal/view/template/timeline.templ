@@ -1,0 +1,53 @@
+package template
+
+import (
+	"fmt"
+
+	"gitrepo.ru/neonxp/ocwidgets/internal/model"
+)
+
+// TimelineView is a vertical event feed.
+templ TimelineView(title string, items []model.TimelineItem) {
+	if title != "" {
+		<h2>{ title }</h2>
+	}
+	if len(items) == 0 {
+		<p class="oc-muted" data-oc-i18n="empty">empty</p>
+	}
+	<ol style="list-style:none;margin:0;padding:0 0 0 4px">
+		for i, it := range items {
+			<li style={ tlLine(i == len(items)-1) }>
+				<span style={ tlDot(it.State) }></span>
+				<div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap">
+					<b>{ it.Label }</b>
+					if it.Time != "" {
+						<small class="oc-muted">{ it.Time }</small>
+					}
+				</div>
+				if it.Note != "" {
+					<div class="oc-muted">{ it.Note }</div>
+				}
+			</li>
+		}
+	</ol>
+}
+
+func tlLine(last bool) templ.SafeCSS {
+	if last {
+		return templ.SafeCSS("position:relative;padding:0 0 0 20px;border-left:2px solid transparent")
+	}
+	return templ.SafeCSS("position:relative;padding:0 0 14px 20px;border-left:2px solid var(--oc-border)")
+}
+
+func tlDot(state string) templ.SafeCSS {
+	color := "var(--oc-faint)"
+	switch state {
+	case "ok", "done":
+		color = "var(--oc-good)"
+	case "fail", "error":
+		color = "var(--oc-bad)"
+	case "active":
+		color = "var(--oc-accent)"
+	}
+	return templ.SafeCSS(fmt.Sprintf("position:absolute;left:-6px;top:4px;width:10px;height:10px;border-radius:50%%;background:%s", color))
+}

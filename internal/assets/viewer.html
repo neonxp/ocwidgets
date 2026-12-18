@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob: https://tiles.openfreemap.org; connect-src https://tiles.openfreemap.org; font-src data:; worker-src blob: data:">
+<title>ocwidgets</title>
+<style>
+:root{color-scheme:light dark}
+html,body{margin:0;padding:0;background:transparent}
+#frame{width:100%;border:0;display:block;min-height:48px}
+#fallback{padding:12px 14px;white-space:pre-wrap;opacity:.7;font:14px/1.5 system-ui,sans-serif}
+</style>
+</head>
+<body>
+<iframe id="frame" title="ocwidgets widget" sandbox="allow-scripts"></iframe>
+<div id="fallback" hidden></div>
+<script>
+const PROTOCOL="2026-01-26";
+const WIDGET_CSS=__WIDGET_CSS__;
+const ALPINE_JS=__ALPINE_JS__;
+const CHART_LIBS=__CHART_LIBS__;
+const MAP_JS=__MAP_JS__;
+const OCDASH_JS=__OCDASH_JS__;
+const MAP_CSS=__MAP_CSS__;
+const frame=document.getElementById("frame");
+const fallback=document.getElementById("fallback");
+let nextId=1,pending={},lastOutput=null,hostTheme=null,hostLocale=null,fixedHeight=false;
+const I18N={
+  ru:{skelFail:"Не удалось загрузить скелет: ",noData:"Нет данных виджета",emptyRes:"пустой ресурс ",waiting:"ожидание данных…",empty:"пусто"},
+  en:{skelFail:"Failed to load skeleton: ",noData:"No widget data",emptyRes:"empty resource ",waiting:"waiting for data…",empty:"empty"}
+};
+function pickLang(){
+  const l=String(hostLocale||navigator.language||"").toLowerCase();
+  return l.startsWith("ru")?"ru":"en";
+}
+
+function wire(method,params){window.parent.postMessage({jsonrpc:"2.0",method,params},"*")}
+function request(method,params){
+  const id=nextId++;
+  window.parent.postMessage({jsonrpc:"2.0",id,method,params},"*");
+  return new Promise((res,rej)=>{pending[id]={res,rej}});
+}
+window.addEventListener("message",(ev)=>{
+  const d=ev.data;
+  if(!d||d.jsonrpc!=="2.0")return onInner(ev);
+  if(d.id!=null&&(d.result!==undefined||d.error!==undefined)){
+    const p=pending[d.id];delete pending[d.id];
+    if(p){if(d.error)p.rej(new Error(typeof d.error==="object"?(d.error.message||"error"):String(d.error)));else p.res(d.result)}
+    return;
+  }
+  if(d.id!=null&&d.method)return onHostRequest(d);
+  if(d.method)return onHostNotification(d);
+});
+
+function onHostRequest(d){
+  if(d.method==="initialize"||d.method==="ui/initialize"){
+    respond(d.id,{protocolVersion:PROTOCOL,capabilities:{},serverInfo:{name:"ocwidgets-viewer",version:"1.0.0"}});
+  }else if(d.method==="ui/resource-teardown"){
+    respond(d.id,{});
+  }else{
+    respond(d.id,null,"Method not found: "+d.method);
+  }
+}
+function respond(id,result,errMsg){
+  const msg={jsonrpc:"2.0",id};
+  if(errMsg)msg.error={code:-32601,message:errMsg};else msg.result=result;
+  window.parent.postMessage(msg,"*");
+}
+function applyHostContext(ctx){
+  if(!ctx)return;
+  if(ctx.theme==="light"||ctx.theme==="dark")hostTheme=ctx.theme;
+  if(typeof ctx.locale==="string")hostLocale=ctx.locale;
+  const cd=ctx.containerDimensions;
+  fixedHeight=!!(cd&&cd.height!=null);
+  if(fixedHeight){frame.style.height=cd.height+"px"}
+  render(lastOutput,true);
+}
+function onHostNotification(d){
+  if(d.method==="ui/notifications/tool-result"){render(extract(d.params))}
+  else if(d.method==="ui/notifications/host-context-changed"){applyHostContext(d.params)}
+}
+function extract(res){
+  if(!res)return null;
+  const sc=res.structuredContent;
+  if(sc&&(sc.html||sc.skeleton))return sc;
+  for(const c of res.content||[]){
+    if(c.type==="text"){try{const j=JSON.parse(c.text);if(j&&(j.html||j.skeleton))return j}catch(e){}}
+  }
+  return null;
+}
+function resolveSkel(out){
+  if(out.html||!out.skeleton)return Promise.resolve(out);
+  return request("resources/read",{uri:out.skeleton}).then(r=>{
+    const c=r&&r.contents&&r.contents[0];
+    if(!c||!c.text)throw new Error(I18N[pickLang()].emptyRes+out.skeleton);
+    out.html=c.text;return out;
+  });
+}
+
+const BRIDGE=`
+const __P={},__N={let:1};
+window.ocwidgets={
+  callTool(name,args){const id=__N.let++;window.parent.postMessage({type:"ocwidgets:tool-call",id,name,args},"*");
+    return new Promise((res,rej)=>{__P[id]={res,rej}})},
+  openLink(url){window.parent.postMessage({type:"ocwidgets:open-link",url},"*")}
+};
+window.addEventListener("message",(e)=>{const d=e.data;if(!d)return;
+  if(d.type==="ocwidgets:tool-reply"&&__P[d.id]){const p=__P[d.id];delete __P[d.id];d.error?p.rej(new Error(d.error)):p.res(d.result)}});
+function __report(){
+  const h=Math.ceil(document.documentElement.scrollHeight);
+  const w=Math.ceil(document.documentElement.scrollWidth);
+  parent.postMessage({type:"ocwidgets:resize",height:h,width:w},"*");
+}
+new ResizeObserver(__report).observe(document.body);addEventListener("load",__report);
+`;
+
+function currentTheme(){return hostTheme||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light")}
+
+function render(out,keepHeight){
+  if(out){resolveSkel(out).then(o=>{lastOutput=o;paint(keepHeight)}).catch(e=>{fallback.hidden=false;frame.hidden=true;fallback.textContent=I18N[pickLang()].skelFail+(e.message||e)});return}
+  paint(keepHeight);
+}
+function paint(keepHeight){
+  if(!lastOutput){frame.hidden=true;fallback.hidden=false;fallback.textContent=I18N[pickLang()].noData;return}
+  fallback.hidden=true;frame.hidden=false;
+  if(!keepHeight)frame.style.height="48px";
+  const data=JSON.stringify(lastOutput.data??null).replace(/</g,"\\u003c");
+  const html=lastOutput.html||"";
+  const needAlpine=/x-data|x-init|x-effect/.test(html);
+  const isMap=/oc-map-box/.test(html);
+  const isDash=/x-data="ocdash"/.test(html);
+  const libs=/x-data/.test(html)&&(/Chart\(/.test(html)||isDash)?"<script>"+CHART_LIBS+"<\/script>":"";
+  const mapLib=isMap?"<script>"+MAP_JS+"<\/script>":"";
+  const mapCss=isMap?"<style>"+MAP_CSS+"</style>":"";
+  const mapCsp=isMap?"; img-src data: blob: https://tiles.openfreemap.org; connect-src https://tiles.openfreemap.org; worker-src blob: data:":"";
+  const doc="<!DOCTYPE html><html lang=\""+pickLang()+"\" data-theme=\""+currentTheme()+"\"><head><meta charset=\"utf-8\">"
+    +"<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:"+mapCsp+"\">"
+    +"<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no\">"
+    +"<title>"+escapeHtml(lastOutput.title||"widget")+"</title>"
+    +"<style>"+WIDGET_CSS+"</style>"+mapCss+"</head><body>"
+    +html
+    +"<script>"+BRIDGE+"<\/script>"
+    +"<script>window.__OC_LANG__=\""+pickLang()+"\";"
+    +"(function(){var T="+JSON.stringify(I18N[pickLang()])+";document.querySelectorAll('[data-oc-i18n]').forEach(function(e){var k=e.getAttribute('data-oc-i18n');if(T[k]!=null)e.textContent=T[k])})();<\/script>"
+    +"<script>window.__WIDGET_DATA__="+data+";<\/script>"
+    +libs
+    +mapLib
+    +(isDash?"<script>"+OCDASH_JS+"<\/script>":"")
+    +(needAlpine?"<script>"+ALPINE_JS+"<\/script>":"")
+    +"</body></html>";
+  frame.srcdoc=doc;
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]))}
+
+function reportSize(w,h){
+  w=Math.max(w||frame.getBoundingClientRect().width|0,1);
+  h=Math.max(h|0,48);
+  if(!fixedHeight)frame.style.height=h+"px";
+  wire("ui/notifications/size-changed",{width:w,height:h});
+}
+function onInner(ev){
+  const d=ev.data,win=frame.contentWindow;
+  if(!d||!win||ev.source!==win)return;
+  if(d.type==="ocwidgets:resize"){reportSize(d.width,d.height)}
+  else if(d.type==="ocwidgets:tool-call"){
+    request("tools/call",{name:d.name,arguments:d.args||{}})
+      .then(r=>win.postMessage({type:"ocwidgets:tool-reply",id:d.id,result:r},"*"))
+      .catch(e=>win.postMessage({type:"ocwidgets:tool-reply",id:d.id,error:String(e.message||e)},"*"));
+  }
+  else if(d.type==="ocwidgets:open-link"){request("ui/open-link",{url:d.url}).catch(()=>{})}
+}
+
+request("ui/initialize",{
+  protocolVersion:PROTOCOL,
+  appCapabilities:{availableDisplayModes:["inline","fullscreen"]},
+  clientInfo:{name:"ocwidgets-viewer",version:"1.0.0"}
+})
+  .catch(()=>request("initialize",{protocolVersion:PROTOCOL,capabilities:{},clientInfo:{name:"ocwidgets-viewer",version:"1.0.0"}}))
+  .catch(()=>null)
+  .then((r)=>{if(r)applyHostContext(r.hostContext);wire("ui/notifications/initialized",{})});
+matchMedia("(prefers-color-scheme:dark)").addEventListener("change",()=>render(null,true));
+</script>
+</body>
+</html>

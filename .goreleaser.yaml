@@ -1,0 +1,43 @@
+version: 2
+
+project_name: ocwidgets
+
+gitea_urls:
+  api: https://gitrepo.ru/api/v1
+  download: https://gitrepo.ru
+
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+  - main: ./cmd/ocwidgets
+    binary: ocwidgets
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    ldflags:
+      - -s -w -X main.version={{.Tag}}
+
+archives:
+  - name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - LICENSE
+      - README.md
+
+checksum:
+  name_template: checksums.txt
+
+release:
+  gitea:
+    owner: neonxp
+    name: ocwidgets
+  footer: |
+    Установка: `curl -fsSL https://gitrepo.ru/api/v1/repos/neonxp/ocwidgets/raw/HEAD/install.sh | sh`
+    Конфиг OpenCode: см. README.

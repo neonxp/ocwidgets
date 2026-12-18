@@ -1,0 +1,4 @@
+/ocwidgets
+/ocartifacts
+*.exe
+dist/

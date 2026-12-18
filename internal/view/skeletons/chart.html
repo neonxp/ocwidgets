@@ -1,0 +1,150 @@
+<div x-data="chart">
+  <h2 x-text="title" x-show="title"></h2>
+  <div class="oc-chart-box">
+    <canvas x-ref="cv"></canvas>
+    <div class="oc-tools">
+      <button type="button" @click="zoomBy(1.25)">＋</button>
+      <button type="button" @click="zoomBy(0.8)">－</button>
+      <button type="button" @click="reset()">⟲</button>
+    </div>
+    <p class="oc-err" x-show="err" x-text="err"></p>
+  </div>
+</div>
+<script>
+document.addEventListener('alpine:init',()=>{
+  const PAL=['#1f77b4','#ff7f0e','#2ca02c','#d62728','#9467bd','#8c564b','#e377c2','#17becf'];
+  const L=window.__OC_LANG__==='ru'?'ru':'en';
+  const STR={ru:{chartLib:'библиотека графиков не загрузилась',noSeries:'нет серий данных',series:'серия'},en:{chartLib:'chart library failed to load',noSeries:'no data series',series:'series'}};
+  Alpine.data('chart',()=>({
+    zoomed:false,
+    err:'',
+    t:STR[L],
+    chart:null,
+    touch:matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0,
+    get title(){return (window.__WIDGET_DATA__||{}).title||''},
+    init(){
+      const d=window.__WIDGET_DATA__||{};
+      const series=d.series||[];
+      if(typeof Chart==='undefined'){this.err=this.t.chartLib;return}
+      if(!series.length){this.err=this.t.noSeries;return}
+      const dark=document.documentElement.getAttribute('data-theme')==='dark';
+      const tx=dark?'#ededed':'#171717', muted=dark?'#bbbbbb':'#3f3f3f';
+      const grid=dark?'rgba(255,255,255,.09)':'rgba(0,0,0,.08)';
+      const gridX=dark?'rgba(255,255,255,.045)':'rgba(0,0,0,.04)';
+      const unit=d.unit||'';
+      const xs=d.xLabels&&d.xLabels.length?d.xLabels:series[0].points.map((_,i)=>String(i));
+      const cols=series.map((s,i)=>s.color||PAL[i%PAL.length]);
+      const fmt=v=>typeof v==='number'?(Math.round(v*100)/100):String(v??'');
+      const ds=series.map((s,i)=>({
+        label:s.label||(this.t.series+' '+(i+1)),
+        data:s.points||[],
+        borderColor:cols[i],
+        backgroundColor:cols[i],
+        borderWidth:2,
+        tension:.25,
+        pointRadius:0,
+        pointHitRadius:this.touch?24:14,
+        pointHoverRadius:4.5,
+        fill:series.length===1
+      }));
+      if(series.length===1){
+        const c=cols[0];
+        ds[0].backgroundColor=dark?hexA(c,.14):hexA(c,.1);
+      }
+      const crosshair={
+        id:'crosshair',
+        afterDatasetsDraw(ch){
+          const t=ch.tooltip;
+          if(!t||!t.getActiveElements||!t.getActiveElements().length)return;
+          const x=t.getActiveElements()[0].element.x, a=ch.chartArea, ctx=ch.ctx;
+          ctx.save();
+          ctx.beginPath();ctx.moveTo(x,a.top);ctx.lineTo(x,a.bottom);
+          ctx.strokeStyle=dark?'rgba(255,255,255,.25)':'rgba(0,0,0,.2)';
+          ctx.lineWidth=1;ctx.setLineDash([4,4]);ctx.stroke();ctx.restore();
+        }
+      };
+      const self=this;
+      this.chart=new Chart(this.$refs.cv,{
+        type:'line',
+        data:{labels:xs,datasets:ds},
+        options:{
+          responsive:true,
+          maintainAspectRatio:false,
+          animation:{duration:250},
+          interaction:{mode:'index',intersect:false},
+          layout:{padding:{top:4,right:8}},
+          scales:{
+            x:{
+              grid:{color:gridX},
+              border:{color:dark?'#555':'#bbb'},
+              ticks:{color:muted,maxRotation:0,autoSkip:true,maxTicksLimit:12}
+            },
+            y:{
+              grid:{color:grid},
+              border:{display:false},
+              ticks:{color:muted,maxTicksLimit:6,padding:6},
+              title:unit?{display:true,text:unit,color:muted}:undefined
+            }
+          },
+          plugins:{
+            legend:{
+              position:'top',align:'start',
+              labels:{color:tx,usePointStyle:true,pointStyle:'line',boxWidth:28,boxHeight:2,padding:14,font:{size:12.5}}
+            },
+            tooltip:{
+              backgroundColor:dark?'rgba(20,20,20,.95)':'rgba(255,255,255,.97)',
+              titleColor:tx,bodyColor:tx,
+              borderColor:dark?'#555':'#ccc',borderWidth:1,
+              cornerRadius:6,padding:10,usePointStyle:true,boxPadding:4,
+              callbacks:{
+                label(c){return ' '+c.dataset.label+': '+fmt(c.parsed.y)+(unit?' '+unit:'')}
+              }
+            },
+            zoom:{
+              pan:{enabled:true,mode:'x',modifierKey:null},
+              zoom:{wheel:{enabled:false},pinch:{enabled:true},mode:'x'},
+              limits:{x:{minRange:1}},
+              onZoomComplete(){self.zoomed=self.chart.getZoomLevel()>1.001},
+              onPanComplete(){self.zoomed=self.chart.getZoomLevel()>1.001}
+            }
+          }
+        },
+        plugins:[crosshair]
+      });
+      const cv=this.$refs.cv;
+      cv.addEventListener('dblclick',()=>this.reset());
+      cv.addEventListener('wheel',(e)=>{
+        e.preventDefault();
+        const rect=cv.getBoundingClientRect();
+        const factor=e.deltaY<0?1.15:1/1.15;
+        this.chart.zoom({x:factor},undefined,{x:e.clientX-rect.left,y:e.clientY-rect.top});
+        self.zoomed=this.chart.getZoomLevel()>1.001;
+      },{passive:false});
+      let lastTap=0,lastX=0,lastY=0;
+      cv.addEventListener('touchend',(e)=>{
+        if(e.touches.length>0)return;
+        const t=e.changedTouches[0],now=Date.now();
+        if(now-lastTap<300&&Math.hypot(t.clientX-lastX,t.clientY-lastY)<30){this.reset();lastTap=0}
+        else{lastTap=now;lastX=t.clientX;lastY=t.clientY}
+      },{passive:true});
+    },
+    reset(){
+      if(!this.chart)return;
+      this.chart.resetZoom();
+      this.zoomed=false;
+    },
+    zoomBy(factor){
+      if(!this.chart)return;
+      const a=this.chart.chartArea;
+      this.chart.zoom({x:factor},undefined,{x:(a.left+a.right)/2,y:(a.top+a.bottom)/2});
+      this.zoomed=this.chart.getZoomLevel()>1.001;
+    }
+  }));
+  function hexA(hex,a){
+    const m=/^#?([0-9a-f]{6})$/i.exec(hex);
+    if(!m)return hex;
+    const n=parseInt(m[1],16);
+    return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`;
+  }
+});
+</script>
