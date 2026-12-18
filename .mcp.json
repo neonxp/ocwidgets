@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "ocwidgets": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "ocwidgets@0.1.2"
+      ]
+    }
+  }
+}

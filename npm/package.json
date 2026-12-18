@@ -1,6 +1,6 @@
 {
   "name": "ocwidgets",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Interactive chat widgets MCP server for OpenCode (MCP Apps)",
   "license": "GPL-3.0-only",
   "bin": {
@@ -37,5 +37,6 @@
     "widgets",
     "chart",
     "dashboard"
-  ]
+  ],
+  "mcpName": "io.github.neonxp/ocwidgets"
 }

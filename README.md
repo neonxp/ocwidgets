@@ -40,6 +40,17 @@ After a session restart the following tools appear: `widget_chart`, `widget_dash
 
 Widget UI text follows the host/system locale (Russian or English).
 
+### MCP Registry & marketplaces
+
+The package is published to npm as [`ocwidgets`](https://www.npmjs.com/package/ocwidgets) and listed in the [official MCP Registry](https://registry.modelcontextprotocol.io) via `server.json`.
+
+Claude Code / Cursor plugin marketplace:
+
+```
+/plugin marketplace add neonxp/ocwidgets
+/plugin install ocwidgets@neonxp-mcp
+```
+
 ### Shared host (SaaS)
 
 ```sh

@@ -1,0 +1,34 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.neonxp/ocwidgets",
+  "title": "ocwidgets",
+  "description": "Interactive chat widgets: charts, dashboards, maps, timelines, heatmaps, canvases (MCP Apps).",
+  "version": "0.1.2",
+  "websiteUrl": "https://gitrepo.ru/neonxp/ocwidgets",
+  "repository": {
+    "url": "https://github.com/neonxp/ocwidgets",
+    "source": "github",
+    "id": "1501791870"
+  },
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "ocwidgets",
+      "version": "0.1.2",
+      "runtime": "node",
+      "runtimeHint": "npx",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "named",
+          "name": "--saas",
+          "description": "Shared-host mode: local files and private networks are forbidden.",
+          "isRequired": false
+        }
+      ],
+      "instructions": "This server renders interactive widgets right in the chat via MCP Apps: widget_chart, widget_dashboard, widget_status, widget_bars, widget_timeline, widget_map, widget_heatmap, widget_gauge, widget_funnel, widget_stepper, widget_canvas, plus show_widget for custom HTML. Prefer widget_* over plain text when the user asks to visualize data. Every tool requires a summary argument: 1-2 sentences of what the user sees. Read ocwidgets://manual before the first show_widget call."
+    }
+  ]
+}

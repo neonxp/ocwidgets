@@ -1,0 +1,19 @@
+{
+  "name": "neonxp-mcp",
+  "owner": {
+    "name": "neonxp",
+    "url": "https://github.com/neonxp"
+  },
+  "metadata": {
+    "description": "MCP servers by neonxp",
+    "version": "0.1.2"
+  },
+  "plugins": [
+    {
+      "name": "ocwidgets",
+      "description": "Interactive chat widgets via MCP Apps: charts, live dashboards, maps, timelines, heatmaps, gauges, funnels, steppers, JSON canvases.",
+      "category": "productivity",
+      "source": "./"
+    }
+  ]
+}

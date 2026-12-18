@@ -1,0 +1,20 @@
+{
+  "name": "ocwidgets",
+  "description": "Interactive chat widgets via MCP Apps: charts, live dashboards, maps, timelines, heatmaps, gauges, funnels, steppers, JSON canvases.",
+  "version": "0.1.2",
+  "author": {
+    "name": "neonxp",
+    "url": "https://github.com/neonxp"
+  },
+  "homepage": "https://github.com/neonxp/ocwidgets",
+  "repository": "https://github.com/neonxp/ocwidgets",
+  "license": "GPL-3.0-only",
+  "keywords": [
+    "mcp",
+    "widgets",
+    "chart",
+    "dashboard",
+    "map",
+    "canvas"
+  ]
+}
